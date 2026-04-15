@@ -1,0 +1,411 @@
+{% extends 'transactions/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <h2>📋 Mes Transactions</h2>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{% url 'add_transaction' %}" class="btn btn-success">+ Nouvelle Transaction</a>
+        <a href="{% url 'export_csv' %}" class="btn btn-primary">📥 Exporter CSV</a>
+        <a href="{% url 'dashboard' %}" class="btn btn-info">📊 Tableau de Bord</a>
+    </div>
+</div>
+
+<!-- Résumé financier -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center">
+                <h5>💰 Revenus Totaux</h5>
+                <h3>{{ total_income }} DT</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-danger">
+            <div class="card-body text-center">
+                <h5>💸 Dépenses Totales</h5>
+                <h3>{{ total_expense }} DT</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card {% if balance >= 0 %}bg-info{% else %}bg-warning{% endif %} text-white">
+            <div class="card-body text-center">
+                <h5>⚖️ Solde</h5>
+                <h3>{{ balance }} DT</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Barre de recherche et filtres -->
+<div class="card mt-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">🔍 Rechercher et Filtrer</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" action="{% url 'transaction_list' %}" class="row g-3">
+            <div class="col-md-4">
+                <label for="search" class="form-label">Recherche</label>
+                <input type="text" class="form-control" id="search" name="search"
+                       placeholder="Rechercher par description..." value="{{ search_query }}">
+            </div>
+            <div class="col-md-3">
+                <label for="type" class="form-label">Type</label>
+                <select class="form-select" id="type" name="type">
+                    <option value="">Tous les types</option>
+                    {% for value, label in type_choices %}
+                        <option value="{{ value }}" {% if filter_type == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="category" class="form-label">Catégorie</label>
+                <select class="form-select" id="category" name="category">
+                    <option value="">Toutes les catégories</option>
+                    {% for value, label in category_choices %}
+                        <option value="{{ value }}" {% if filter_category == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">🔍 Filtrer</button>
+            </div>
+            {% if search_query or filter_type or filter_category %}
+            <div class="col-md-12">
+                <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary btn-sm">❌ Réinitialiser les filtres</a>
+                <span class="ms-2 text-muted">Résultats filtrés : {{ transactions.count }} transaction{{ transactions.count|pluralize }}</span>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Liste des transactions -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5>📜 Historique des Transactions</h5>
+    </div>
+    <div class="card-body">
+        {% if transactions %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Catégorie</th>
+                        <th>Type</th>
+                        <th>Montant</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in transactions %}
+                    <tr id="transaction-row-{{ transaction.id }}">
+                        <td>{{ transaction.date }}</td>
+                        <td>{{ transaction.description }}</td>
+                        <td>{{ transaction.get_category_display }}</td>
+                        <td>
+                            <span class="badge {% if transaction.type == 'income' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ transaction.get_type_display }}
+                            </span>
+                        </td>
+                        <td class="{% if transaction.type == 'income' %}text-success fw-bold{% else %}text-danger fw-bold{% endif %}">
+                            {{ transaction.amount }} DT
+                        </td>
+                        <td>
+                            <a href="{% url 'edit_transaction' transaction.pk %}" class="btn btn-sm btn-outline-primary">✏️</a>
+
+                            <!-- BOUTON SUPPRESSION CORRIGÉ -->
+                            <button type="button" class="btn btn-sm btn-outline-danger delete-btn"
+                                    onclick="openDeleteModal(this)"
+                                    data-id="{{ transaction.id }}"
+                                    data-description="{{ transaction.description }}"
+                                    data-amount="{{ transaction.amount }}"
+                                    data-type="{{ transaction.type }}">
+                                🗑️
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-center text-muted">
+            Aucune transaction enregistrée.
+            <a href="{% url 'add_transaction' %}">Ajoutez votre première transaction !</a>
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal suppression personnalisé -->
+<div id="deleteModalOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); z-index: 10000; cursor: pointer;" onclick="closeDeleteModal()">
+    <div id="deleteModal" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 15px; padding: 0; z-index: 10001; max-width: 500px; width: 90%; cursor: default; box-shadow: 0 10px 40px rgba(0,0,0,0.3);" onclick="event.stopPropagation();">
+        <div style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; padding: 20px; border-radius: 15px 15px 0 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h5 style="margin: 0; font-weight: bold;">⚠️ Confirmation de suppression</h5>
+                <button type="button" onclick="closeDeleteModal()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 0; width: 30px; height: 30px; line-height: 30px;">&times;</button>
+            </div>
+        </div>
+        <div style="padding: 25px;">
+            <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 15px; margin-bottom: 20px;">
+                <p style="margin: 0; font-weight: bold;">⚠️ Attention ! Vous êtes sur le point de supprimer :</p>
+            </div>
+
+            <div style="background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 10px; padding: 20px; margin-bottom: 20px;">
+                <h5 id="transactionDescription" style="color: #0d6efd; font-weight: bold; margin-bottom: 15px; font-size: 1.3rem;"></h5>
+                <p style="margin-bottom: 10px;"><strong>Type:</strong> <span id="transactionType" class="badge"></span></p>
+                <p style="margin: 0;"><strong>Montant:</strong> <span id="transactionAmount" style="font-weight: bold; font-size: 1.2rem;"></span></p>
+            </div>
+
+            <p style="color: #dc3545; margin: 0; font-weight: 500;"></p>
+        </div>
+        <div style="padding: 20px; background: #f8f9fa; border-radius: 0 0 15px 15px; display: flex; gap: 10px; justify-content: flex-end;">
+            <button type="button" onclick="closeDeleteModal()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 16px;">
+                ❌ Annuler
+            </button>
+            <button id="confirmDelete" onclick="confirmDeleteTransaction()" style="padding: 10px 20px; background: #dc3545; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 16px;">
+                🗑️ Supprimer définitivement
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- SCRIPT JavaScript pour le modal de suppression -->
+<script>
+(function() {
+    'use strict';
+    let transactionIdToDelete = null;
+    let transactionAmount = 0;
+    let transactionType = '';
+
+    // Fonction pour récupérer le token CSRF
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Fonction pour ouvrir le modal
+    window.openDeleteModal = function(button) {
+        transactionIdToDelete = button.getAttribute('data-id');
+        const description = button.getAttribute('data-description');
+        const amount = button.getAttribute('data-amount');
+        const type = button.getAttribute('data-type');
+
+        transactionAmount = parseFloat(amount) || 0;
+        transactionType = type || '';
+
+        // Mise à jour du contenu
+        document.getElementById('transactionDescription').textContent = description || 'Transaction sans description';
+        document.getElementById('transactionAmount').textContent = (amount || '0') + ' DT';
+
+        const typeEl = document.getElementById('transactionType');
+        typeEl.textContent = type === 'income' ? 'Revenu' : 'Dépense';
+        typeEl.className = type === 'income' ? 'badge bg-success' : 'badge bg-danger';
+
+        // Afficher le modal
+        document.getElementById('deleteModalOverlay').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    };
+
+    // Fonction pour fermer le modal
+    window.closeDeleteModal = function() {
+        document.getElementById('deleteModalOverlay').style.display = 'none';
+        document.body.style.overflow = '';
+        transactionIdToDelete = null;
+        transactionAmount = 0;
+        transactionType = '';
+        const btn = document.getElementById('confirmDelete');
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '🗑️ Supprimer définitivement';
+        }
+    };
+
+    // Fonction pour confirmer la suppression
+    window.confirmDeleteTransaction = function() {
+        if (!transactionIdToDelete) {
+            alert('Erreur: Aucune transaction sélectionnée');
+            return;
+        }
+
+        const btn = document.getElementById('confirmDelete');
+        btn.disabled = true;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⏳ Suppression...';
+
+        // Requête AJAX
+        fetch(`/delete/${transactionIdToDelete}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Erreur réseau: ' + response.status);
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                // Supprimer la ligne du tableau
+                const row = document.getElementById(`transaction-row-${transactionIdToDelete}`);
+                if (row) {
+                    row.remove();
+                }
+
+                // Mettre à jour les totaux
+                updateTotals(transactionAmount, transactionType);
+
+                // Afficher message de succès
+                showAlert('✅ Transaction supprimée avec succès !', 'success');
+
+                // Fermer le modal
+                closeDeleteModal();
+            } else {
+                throw new Error(data.message || 'Erreur lors de la suppression');
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            showAlert('❌ Erreur lors de la suppression: ' + error.message, 'danger');
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        });
+    };
+
+    // Fonction pour mettre à jour les totaux après suppression
+    function updateTotals(amount, type) {
+        // Mettre à jour les totaux dans les cartes
+        const incomeCard = document.querySelector('.bg-success h3');
+        const expenseCard = document.querySelector('.bg-danger h3');
+        const balanceCard = document.querySelector('.bg-info h3, .bg-warning h3');
+
+        if (type === 'income') {
+            // Soustraire du total des revenus
+            if (incomeCard) {
+                const currentIncome = parseFloat(incomeCard.textContent.replace(' DT', '').replace(/\s/g, '')) || 0;
+                const newIncome = Math.max(0, currentIncome - parseFloat(amount));
+                incomeCard.textContent = newIncome.toFixed(2) + ' DT';
+            }
+        } else {
+            // Soustraire du total des dépenses
+            if (expenseCard) {
+                const currentExpense = parseFloat(expenseCard.textContent.replace(' DT', '').replace(/\s/g, '')) || 0;
+                const newExpense = Math.max(0, currentExpense - parseFloat(amount));
+                expenseCard.textContent = newExpense.toFixed(2) + ' DT';
+            }
+        }
+
+        // Mettre à jour le solde
+        if (balanceCard) {
+            const currentIncome = parseFloat(document.querySelector('.bg-success h3')?.textContent.replace(' DT', '').replace(/\s/g, '') || 0);
+            const currentExpense = parseFloat(document.querySelector('.bg-danger h3')?.textContent.replace(' DT', '').replace(/\s/g, '') || 0);
+            const newBalance = currentIncome - currentExpense;
+            balanceCard.textContent = newBalance.toFixed(2) + ' DT';
+
+            // Changer la couleur selon le solde
+            const balanceCardParent = balanceCard.closest('.card');
+            if (balanceCardParent) {
+                balanceCardParent.classList.remove('bg-info', 'bg-warning');
+                balanceCardParent.classList.add(newBalance >= 0 ? 'bg-info' : 'bg-warning');
+            }
+        }
+    }
+
+    // Fonction pour afficher des alertes
+    function showAlert(message, type) {
+        // Supprimer les alertes existantes
+        const existingAlerts = document.querySelectorAll('.alert-dismissible');
+        existingAlerts.forEach(alert => alert.remove());
+
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show mt-3`;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+
+        const container = document.querySelector('.container');
+        if (container) {
+            container.insertBefore(alertDiv, container.firstChild);
+        }
+
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', function () {
+        // Fermer avec la touche Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeDeleteModal();
+            }
+        });
+    });
+})();
+</script>
+
+<!-- Style CSS pour améliorer l'affichage -->
+<style>
+.income {
+    color: #28a745;
+    font-weight: bold;
+}
+.expense {
+    color: #dc3545;
+    font-weight: bold;
+}
+.delete-btn {
+    transition: all 0.3s ease;
+}
+.delete-btn:hover {
+    transform: scale(1.1);
+}
+
+/* Styles pour le modal personnalisé */
+#deleteModalOverlay {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+#deleteModal {
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -60%);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+}
+</style>
+{% endblock %}

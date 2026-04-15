@@ -1,0 +1,144 @@
+{% extends 'transactions/base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h2>📈 Analyse de Tendances</h2>
+        <p class="text-muted">Évolution de vos revenus et dépenses sur les 12 derniers mois</p>
+    </div>
+</div>
+
+<!-- Statistiques résumées -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body text-center">
+                <h5>💰 Revenu Moyen</h5>
+                <h3>{{ avg_income|floatformat:2 }} DT</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body text-center">
+                <h5>💸 Dépense Moyenne</h5>
+                <h3>{{ avg_expense|floatformat:2 }} DT</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white {% if trend.income_change >= 0 %}bg-success{% else %}bg-danger{% endif %}">
+            <div class="card-body text-center">
+                <h5>📊 Tendance Revenus</h5>
+                <h3>
+                    {% if trend %}
+                        {% if trend.income_change >= 0 %}↗️ +{% else %}↘️ {% endif %}{{ trend.income_change|floatformat:1 }}%
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Graphique -->
+<div class="card mt-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">📊 Évolution Mensuelle</h5>
+    </div>
+    <div class="card-body">
+        <canvas id="trendsChart" style="max-height: 400px;"></canvas>
+    </div>
+</div>
+
+<!-- Tableau détaillé -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5>📋 Détails par Mois</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Mois</th>
+                        <th class="text-success">Revenus (DT)</th>
+                        <th class="text-danger">Dépenses (DT)</th>
+                        <th class="text-info">Solde (DT)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for month in months_data %}
+                    <tr>
+                        <td><strong>{{ month.label }}</strong></td>
+                        <td class="text-success">{{ month.income|floatformat:2 }}</td>
+                        <td class="text-danger">{{ month.expense|floatformat:2 }}</td>
+                        <td class="{% if month.balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            <strong>{{ month.balance|floatformat:2 }}</strong>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+const ctx = document.getElementById('trendsChart').getContext('2d');
+const chartData = {
+    labels: [{% for month in months_data %}'{{ month.label }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    datasets: [
+        {
+            label: 'Revenus',
+            data: [{% for month in months_data %}{{ month.income }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: 'rgb(34, 197, 94)',
+            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+            tension: 0.4,
+            fill: true
+        },
+        {
+            label: 'Dépenses',
+            data: [{% for month in months_data %}{{ month.expense }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: 'rgb(239, 68, 68)',
+            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+            tension: 0.4,
+            fill: true
+        }
+    ]
+};
+
+const config = {
+    type: 'line',
+    data: chartData,
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: {
+                position: 'top',
+            },
+            title: {
+                display: true,
+                text: 'Évolution des Revenus et Dépenses'
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return value + ' DT';
+                    }
+                }
+            }
+        }
+    }
+};
+
+new Chart(ctx, config);
+</script>
+{% endblock %}
+

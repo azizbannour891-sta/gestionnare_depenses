@@ -1,0 +1,131 @@
+{% extends 'transactions/base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <h2>✅ Ma To-Do List</h2>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{% url 'add_todo' %}" class="btn btn-success">➕ Nouvelle Tâche</a>
+    </div>
+</div>
+
+<!-- Statistiques -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body text-center">
+                <h5>📝 Total Tâches</h5>
+                <h3>{{ total_todos }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center">
+                <h5>✓ Complétées</h5>
+                <h3>{{ completed_todos }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body text-center">
+                <h5>⏳ En Attente</h5>
+                <h3>{{ pending_todos }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="card mt-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">🔍 Filtrer les Tâches</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" action="{% url 'todo_list' %}" class="row g-3">
+            <div class="col-md-4">
+                <label for="status" class="form-label">Statut</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">Tous les statuts</option>
+                    <option value="pending" {% if filter_status == 'pending' %}selected{% endif %}>⏳ En attente</option>
+                    <option value="completed" {% if filter_status == 'completed' %}selected{% endif %}>✓ Complétées</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="priority" class="form-label">Priorité</label>
+                <select class="form-select" id="priority" name="priority">
+                    <option value="">Toutes les priorités</option>
+                    <option value="high" {% if filter_priority == 'high' %}selected{% endif %}>🔴 Haute</option>
+                    <option value="medium" {% if filter_priority == 'medium' %}selected{% endif %}>🟡 Moyenne</option>
+                    <option value="low" {% if filter_priority == 'low' %}selected{% endif %}>🟢 Faible</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">🔍 Filtrer</button>
+            </div>
+            {% if filter_status or filter_priority %}
+            <div class="col-md-12">
+                <a href="{% url 'todo_list' %}" class="btn btn-outline-secondary btn-sm">❌ Réinitialiser</a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Liste des tâches -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5>📋 Mes Tâches</h5>
+    </div>
+    <div class="card-body">
+        {% if todos %}
+        <div class="list-group">
+            {% for todo in todos %}
+            <div class="list-group-item {% if todo.completed %}bg-light{% endif %}" style="border-radius: 10px; margin-bottom: 10px;">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center mb-2">
+                            <h5 class="mb-0 me-2 {% if todo.completed %}text-decoration-line-through text-muted{% endif %}">
+                                {% if todo.completed %}✓{% else %}○{% endif %} {{ todo.title }}
+                            </h5>
+                            <span class="badge {% if todo.priority == 'high' %}bg-danger{% elif todo.priority == 'medium' %}bg-warning{% else %}bg-success{% endif %}">
+                                {{ todo.get_priority_display }}
+                            </span>
+                        </div>
+                        {% if todo.description %}
+                        <p class="mb-2 text-muted">{{ todo.description }}</p>
+                        {% endif %}
+                        <small class="text-muted">
+                            {% if todo.due_date %}
+                                📅 Échéance: {{ todo.due_date|date:"d/m/Y" }}
+                                {% if todo.due_date < current_date and not todo.completed %}
+                                    <span class="badge bg-danger">En retard</span>
+                                {% endif %}
+                            {% endif %}
+                            | Créée le: {{ todo.created_at|date:"d/m/Y" }}
+                        </small>
+                    </div>
+                    <div class="ms-3">
+                        <a href="{% url 'toggle_todo' todo.pk %}" class="btn btn-sm {% if todo.completed %}btn-warning{% else %}btn-success{% endif %}">
+                            {% if todo.completed %}↩️ Rouvrir{% else %}✓ Compléter{% endif %}
+                        </a>
+                        <a href="{% url 'delete_todo' todo.pk %}" class="btn btn-sm btn-danger" onclick="return confirm('Êtes-vous sûr de vouloir supprimer cette tâche?');">
+                            🗑️
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-center text-muted">
+            Aucune tâche trouvée.
+            <a href="{% url 'add_todo' %}">Ajoutez votre première tâche !</a>
+        </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

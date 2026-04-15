@@ -1,0 +1,173 @@
+{% extends 'transactions/base.html' %}
+
+{% block content %}
+<style>
+    .transaction-header {
+        animation: slideInDown 0.6s ease-out;
+        margin-bottom: 2rem;
+    }
+    
+    @keyframes slideInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .transaction-header h2 {
+        font-size: 2.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    {% if selected_month and selected_year %}
+    .month-badge {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+    {% endif %}
+</style>
+
+<div class="transaction-header">
+    <h2>➕ Nouvelle Transaction</h2>
+    {% if selected_month and selected_year %}
+        <div class="month-badge">
+            📅 
+            {% if selected_month == 1 %}Janvier
+            {% elif selected_month == 2 %}Février
+            {% elif selected_month == 3 %}Mars
+            {% elif selected_month == 4 %}Avril
+            {% elif selected_month == 5 %}Mai
+            {% elif selected_month == 6 %}Juin
+            {% elif selected_month == 7 %}Juillet
+            {% elif selected_month == 8 %}Août
+            {% elif selected_month == 9 %}Septembre
+            {% elif selected_month == 10 %}Octobre
+            {% elif selected_month == 11 %}Novembre
+            {% elif selected_month == 12 %}Décembre
+            {% endif %} {{ selected_year }}
+        </div>
+    {% endif %}
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">📝 Formulaire de transaction</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <!-- Afficher les erreurs du formulaire -->
+                    {% if form.errors %}
+                    <div class="alert alert-danger">
+                        <strong>Erreur :</strong> Veuillez corriger les erreurs ci-dessous.
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label">Type</label>
+                        {{ form.type }}
+                        {% if form.type.errors %}
+                        <div class="text-danger">{{ form.type.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Montant (DT)</label>
+                        {{ form.amount }}
+                        {% if form.amount.errors %}
+                        <div class="text-danger">{{ form.amount.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Catégorie</label>
+                        {{ form.category }}
+                        {% if form.category.errors %}
+                        <div class="text-danger">{{ form.category.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3" id="description-field">
+                        <label class="form-label" id="description-label">Description</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                        <div class="text-danger">{{ form.description.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Date</label>
+                        {{ form.date }}
+                        {% if form.date.errors %}
+                        <div class="text-danger">{{ form.date.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    {% if selected_month and selected_year %}
+                        <input type="hidden" name="redirect_month" value="{{ selected_month }}">
+                        <input type="hidden" name="redirect_year" value="{{ selected_year }}">
+                    {% endif %}
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">💾 Enregistrer</button>
+                        {% if selected_month and selected_year %}
+                            <a href="{% url 'monthly_view' %}?month={{ selected_month }}&year={{ selected_year }}" class="btn btn-secondary">❌ Annuler</a>
+                        {% else %}
+                            <a href="{% url 'transaction_list' %}" class="btn btn-secondary">❌ Annuler</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleDescription() {
+    const typeField = document.getElementById('id_type');
+    const descriptionField = document.getElementById('description-field');
+    const descriptionLabel = document.getElementById('description-label');
+    const descriptionInput = document.getElementById('id_description');
+    
+    if (typeField && descriptionField) {
+        if (typeField.value === 'income') {
+            // Pour les revenus, rendre la description optionnelle
+            descriptionField.style.display = 'block';
+            descriptionLabel.innerHTML = 'Description <small class="text-muted">(optionnelle)</small>';
+            descriptionInput.required = false;
+        } else if (typeField.value === 'expense') {
+            // Pour les dépenses, la description est requise
+            descriptionField.style.display = 'block';
+            descriptionLabel.innerHTML = 'Description <small class="text-danger">*</small>';
+            descriptionInput.required = true;
+        }
+    }
+}
+
+// Exécuter au chargement de la page
+document.addEventListener('DOMContentLoaded', function() {
+    toggleDescription();
+    
+    // Écouter les changements du type
+    const typeField = document.getElementById('id_type');
+    if (typeField) {
+        typeField.addEventListener('change', toggleDescription);
+    }
+});
+</script>
+{% endblock %}

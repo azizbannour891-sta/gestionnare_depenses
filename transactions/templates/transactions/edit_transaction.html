@@ -1,0 +1,85 @@
+{% extends 'transactions/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4>✏️ Modifier la Transaction</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label">Type</label>
+                        {{ form.type }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Montant (DT)</label>
+                        {{ form.amount }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Catégorie</label>
+                        {{ form.category }}
+                    </div>
+
+                    <div class="mb-3" id="description-field">
+                        <label class="form-label" id="description-label">Description</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                        <div class="text-danger">{{ form.description.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Date</label>
+                        {{ form.date }}
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">💾 Sauvegarder</button>
+                        <a href="{% url 'transaction_list' %}" class="btn btn-secondary">❌ Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleDescription() {
+    const typeField = document.getElementById('id_type');
+    const descriptionField = document.getElementById('description-field');
+    const descriptionLabel = document.getElementById('description-label');
+    const descriptionInput = document.getElementById('id_description');
+    
+    if (typeField && descriptionField) {
+        if (typeField.value === 'income') {
+            // Pour les revenus, rendre la description optionnelle
+            descriptionField.style.display = 'block';
+            descriptionLabel.innerHTML = 'Description <small class="text-muted">(optionnelle)</small>';
+            descriptionInput.required = false;
+        } else if (typeField.value === 'expense') {
+            // Pour les dépenses, la description est requise
+            descriptionField.style.display = 'block';
+            descriptionLabel.innerHTML = 'Description <small class="text-danger">*</small>';
+            descriptionInput.required = true;
+        }
+    }
+}
+
+// Exécuter au chargement de la page
+document.addEventListener('DOMContentLoaded', function() {
+    toggleDescription();
+    
+    // Écouter les changements du type
+    const typeField = document.getElementById('id_type');
+    if (typeField) {
+        typeField.addEventListener('change', toggleDescription);
+    }
+});
+</script>
+{% endblock %}

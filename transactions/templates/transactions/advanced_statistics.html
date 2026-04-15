@@ -1,0 +1,265 @@
+{% extends 'transactions/base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h2>📊 Statistiques Avancées</h2>
+        <p class="text-muted">Analyse détaillée de vos finances</p>
+    </div>
+</div>
+
+<!-- Statistiques générales -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center">
+                <h6>💰 Revenus Totaux</h6>
+                <h4>{{ total_income|floatformat:2 }} DT</h4>
+                <small>{{ income_count }} transaction{{ income_count|pluralize }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-danger">
+            <div class="card-body text-center">
+                <h6>💸 Dépenses Totales</h6>
+                <h4>{{ total_expense|floatformat:2 }} DT</h4>
+                <small>{{ expense_count }} transaction{{ expense_count|pluralize }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white {% if balance >= 0 %}bg-info{% else %}bg-warning{% endif %}">
+            <div class="card-body text-center">
+                <h6>💵 Solde</h6>
+                <h4>{{ balance|floatformat:2 }} DT</h4>
+                <small>Total</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-secondary">
+            <div class="card-body text-center">
+                <h6>📝 Transactions</h6>
+                <h4>{{ total_transactions }}</h4>
+                <small>Au total</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Montants moyens -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h6 class="mb-0">💰 Revenu Moyen</h6>
+            </div>
+            <div class="card-body text-center">
+                <h3>{{ avg_income|floatformat:2 }} DT</h3>
+                <small class="text-muted">Par transaction</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h6 class="mb-0">💸 Dépense Moyenne</h6>
+            </div>
+            <div class="card-body text-center">
+                <h3>{{ avg_expense|floatformat:2 }} DT</h3>
+                <small class="text-muted">Par transaction</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Plus grandes transactions -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h6 class="mb-0">🏆 Plus Grand Revenu</h6>
+            </div>
+            <div class="card-body">
+                {% if largest_income %}
+                <h5>{{ largest_income.amount }} DT</h5>
+                <p class="mb-1"><strong>{{ largest_income.description|default:"Sans description" }}</strong></p>
+                <small class="text-muted">{{ largest_income.date|date:"d/m/Y" }} - {{ largest_income.get_category_display }}</small>
+                {% else %}
+                <p class="text-muted">Aucun revenu enregistré</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h6 class="mb-0">⚠️ Plus Grande Dépense</h6>
+            </div>
+            <div class="card-body">
+                {% if largest_expense %}
+                <h5>{{ largest_expense.amount }} DT</h5>
+                <p class="mb-1"><strong>{{ largest_expense.description|default:"Sans description" }}</strong></p>
+                <small class="text-muted">{{ largest_expense.date|date:"d/m/Y" }} - {{ largest_expense.get_category_display }}</small>
+                {% else %}
+                <p class="text-muted">Aucune dépense enregistrée</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Graphique 6 derniers mois -->
+<div class="card mt-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">📊 Évolution des 6 Derniers Mois</h5>
+    </div>
+    <div class="card-body">
+        <canvas id="monthlyChart" style="max-height: 300px;"></canvas>
+    </div>
+</div>
+
+<!-- Dépenses par catégorie -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">💸 Top 5 Dépenses par Catégorie</h5>
+            </div>
+            <div class="card-body">
+                {% if expenses_by_category %}
+                <canvas id="expensesChart" style="max-height: 250px;"></canvas>
+                <div class="mt-3">
+                    {% for item in expenses_by_category %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>{{ item.category_name }}</span>
+                        <div>
+                            <strong>{{ item.total|floatformat:2 }} DT</strong>
+                            <small class="text-muted">({{ item.percentage }}%)</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">Aucune dépense enregistrée</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">💰 Top 5 Revenus par Catégorie</h5>
+            </div>
+            <div class="card-body">
+                {% if income_by_category %}
+                <canvas id="incomeChart" style="max-height: 250px;"></canvas>
+                <div class="mt-3">
+                    {% for item in income_by_category %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>{{ item.category_name }}</span>
+                        <div>
+                            <strong>{{ item.total|floatformat:2 }} DT</strong>
+                            <small class="text-muted">({{ item.percentage }}%)</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">Aucun revenu enregistré</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+// Graphique mensuel
+const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+new Chart(monthlyCtx, {
+    type: 'bar',
+    data: {
+        labels: [{% for data in chart_data %}'{{ data.label }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [
+            {
+                label: 'Revenus',
+                data: [{% for data in chart_data %}{{ data.income }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                backgroundColor: 'rgba(34, 197, 94, 0.8)',
+            },
+            {
+                label: 'Dépenses',
+                data: [{% for data in chart_data %}{{ data.expense }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                backgroundColor: 'rgba(239, 68, 68, 0.8)',
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return value + ' DT';
+                    }
+                }
+            }
+        }
+    }
+});
+
+{% if expenses_by_category %}
+// Graphique dépenses par catégorie
+const expensesCtx = document.getElementById('expensesChart').getContext('2d');
+new Chart(expensesCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for item in expenses_by_category %}'{{ item.category_name }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            data: [{% for item in expenses_by_category %}{{ item.total }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            backgroundColor: [
+                'rgba(239, 68, 68, 0.8)',
+                'rgba(249, 115, 22, 0.8)',
+                'rgba(234, 179, 8, 0.8)',
+                'rgba(34, 197, 94, 0.8)',
+                'rgba(59, 130, 246, 0.8)',
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+    }
+});
+{% endif %}
+
+{% if income_by_category %}
+// Graphique revenus par catégorie
+const incomeCtx = document.getElementById('incomeChart').getContext('2d');
+new Chart(incomeCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for item in income_by_category %}'{{ item.category_name }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            data: [{% for item in income_by_category %}{{ item.total }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            backgroundColor: [
+                'rgba(34, 197, 94, 0.8)',
+                'rgba(59, 130, 246, 0.8)',
+                'rgba(168, 85, 247, 0.8)',
+                'rgba(236, 72, 153, 0.8)',
+                'rgba(251, 191, 36, 0.8)',
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+    }
+});
+{% endif %}
+</script>
+{% endblock %}
+

@@ -1,0 +1,97 @@
+{% extends 'transactions/base.html' %}
+
+{% block content %}
+<style>
+    .login-container {
+        max-width: 500px;
+        margin: 2rem auto;
+        animation: fadeInScale 0.6s ease-out;
+    }
+    
+    @keyframes fadeInScale {
+        from {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+    
+    .login-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .login-header h2 {
+        font-size: 2.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+</style>
+
+<div class="login-container">
+    <div class="login-header">
+        <h2>🔑 Connexion</h2>
+        <p class="text-muted">Connectez-vous pour accéder à votre espace</p>
+    </div>
+    
+    <div class="card">
+        <div class="card-header bg-primary text-white text-center">
+            <h5 class="mb-0">Accéder à mon compte</h5>
+        </div>
+        <div class="card-body">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            {% if form.errors %}
+                <div class="alert alert-danger">
+                    <strong>Erreur de connexion :</strong> Nom d'utilisateur ou mot de passe incorrect.
+                </div>
+            {% endif %}
+            
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="username" class="form-label">
+                        <strong>Nom d'utilisateur</strong>
+                    </label>
+                    <input type="text" name="username" class="form-control form-control-lg" required autofocus>
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">
+                        <strong>Mot de passe</strong>
+                    </label>
+                    <input type="password" name="password" class="form-control form-control-lg" required>
+                </div>
+
+                <div class="mb-3 text-end">
+                    <a href="{% url 'password_reset' %}" class="text-decoration-none">
+                        <small>🔓 Mot de passe oublié ?</small>
+                    </a>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <span style="margin-right: 0.5rem;">🔑</span>Se connecter
+                    </button>
+                    <a href="{% url 'register' %}" class="btn btn-outline-primary">
+                        ✨ Créer un compte
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

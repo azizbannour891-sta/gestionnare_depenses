@@ -1,0 +1,336 @@
+<!-- 
+transactions/templates/transactions/base.html
+
+TEMPLATE DE BASE POUR L'APPLICATION DE GESTION DES DÉPENSES
+
+Ce template sert de structure commune à toutes les pages de l'application.
+Il inclut :
+
+1. STRUCTURE HTML COMPLÈTE
+   - Doctype HTML5 et balises de base
+   - Configuration responsive et mobile-first
+   - Meta tags SEO optimisés
+
+2. RESSOURCES EXTERNES
+   - Bootstrap 5 pour le styling et les composants
+   - Favicon SVG moderne et manifest PWA
+   - Polices et icônes
+
+3. NAVIGATION PRINCIPALE
+   - Navbar responsive avec menu déroulant
+   - Gestion de l'authentification utilisateur
+   - Photo de profil et menu utilisateur
+   - Toggle mode sombre/clair
+
+4. SYSTÈME DE MESSAGES
+   - Affichage des messages Django (success, error, info, warning)
+   - Styling Bootstrap automatique
+
+5. SCRIPTS JAVASCRIPT
+   - Bootstrap JS pour les interactions
+   - Mode sombre persistant avec localStorage
+   - Animations et transitions
+
+6. BLOCS EXTENSIBLES
+   - block title : Titre de la page
+   - block content : Contenu principal
+   - block extra_js : Scripts supplémentaires
+
+UTILISATION :
+Tous les autres templates héritent de celui-ci avec extends 'transactions/base.html'
+-->
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <!-- ==================== CONFIGURATION DE BASE ==================== -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- ==================== SEO ET META TAGS ==================== -->
+    <!-- Titre dynamique avec fallback par défaut -->
+    <title>{% block title %}Gestionnaire de Dépenses - Gérez vos finances personnelles{% endblock %}</title>
+    
+    <!-- Description pour les moteurs de recherche -->
+    <meta name="description" content="{% block description %}Application moderne de gestion des dépenses personnelles. Suivez vos revenus, dépenses, objectifs budgétaires et analysez vos tendances financières.{% endblock %}">
+    
+    <!-- Mots-clés pour le référencement -->
+    <meta name="keywords" content="gestion dépenses, budget personnel, finances, comptabilité, revenus, économies">
+    <meta name="author" content="Gestionnaire de Dépenses">
+    
+    <!-- ==================== PARTAGE SOCIAL (OPEN GRAPH) ==================== -->
+    <!-- Meta tags pour Facebook et autres réseaux sociaux -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{% block og_title %}Gestionnaire de Dépenses{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Gérez vos finances personnelles facilement{% endblock %}">
+    <meta property="og:site_name" content="Gestionnaire de Dépenses">
+    
+    <!-- Meta tags spécifiques à Twitter -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{% block twitter_title %}Gestionnaire de Dépenses{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_description %}Gérez vos finances personnelles facilement{% endblock %}">
+    
+    <!-- ==================== FAVICON ET PWA ==================== -->
+    {% load static %}
+    <!-- Favicon moderne en SVG (vectoriel, adaptatif) -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+    <link rel="alternate icon" href="{% static 'favicon.svg' %}">
+    <link rel="mask-icon" href="{% static 'favicon.svg' %}" color="#667eea">
+    
+    <!-- Manifest PWA pour l'installation sur mobile -->
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    
+    <!-- Couleurs de thème pour les navigateurs mobiles -->
+    <meta name="theme-color" content="#667eea">
+    <meta name="msapplication-TileColor" content="#667eea">
+    
+    <!-- Preconnect pour améliorer les performances -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
+    
+    <!-- CSS personnalisé -->
+    <link href="{% static 'css/main.css' %}" rel="stylesheet">
+    
+    <style>
+        /* Styles spécifiques et optimisés pour les performances */
+        
+        /* Formes géométriques animées - Version optimisée */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(255, 255, 255, 0.08) 0%, transparent 40%);
+            animation: patternMove 30s ease infinite;
+            z-index: -1;
+            pointer-events: none;
+            will-change: transform;
+        }
+        
+        @keyframes patternMove {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+        
+        /* Optimisation pour les appareils avec préférence de mouvement réduit */
+        @media (prefers-reduced-motion: reduce) {
+            body::before {
+                animation: none;
+            }
+        }
+        
+        /* Styles spécifiques pour la navbar */
+        .navbar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.4) 0%, rgba(118, 75, 162, 0.4) 100%);
+            z-index: -1;
+        }
+        
+        .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255, 255, 255, 1)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+        
+        /* Styles spécifiques pour les liens de navigation */
+        .navbar-nav .nav-link {
+            color: rgba(255, 255, 255, 0.95) !important;
+        }
+        
+        .navbar-nav .nav-link:hover {
+            background: rgba(255, 255, 255, 0.2) !important;
+            color: #ffffff !important;
+            transform: translateY(-2px);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.4rem;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            color: #ffffff !important;
+        }
+        
+        /* Styles spécifiques pour les couleurs */
+        .income { 
+            color: #10b981; 
+            font-weight: 600;
+        }
+        .expense { 
+            color: #ef4444; 
+            font-weight: 600;
+        }
+        .balance-positive { 
+            color: #10b981; 
+            font-weight: 600;
+        }
+        .balance-negative { 
+            color: #f59e0b; 
+            font-weight: 600;
+        }
+        
+        /* Modal z-index */
+        .modal,
+        .modal-backdrop {
+            z-index: 9999 !important;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark" role="navigation" aria-label="Navigation principale">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'transaction_list' %}" aria-label="Accueil - Gestionnaire de Dépenses">💰 Gestionnaire de Dépenses</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Ouvrir le menu de navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-auto d-flex align-items-center">
+                    <!-- Toggle Mode Sombre -->
+                    <button class="theme-toggle" id="themeToggle" title="Basculer le mode sombre" aria-label="Basculer entre le mode clair et sombre">
+                        <span id="themeIcon" aria-hidden="true">🌙</span>
+                        <span class="sr-only">Basculer le mode sombre</span>
+                    </button>
+                    
+                    {% if user.is_authenticated %}
+                        <!-- Photo de profil et menu utilisateur -->
+                        <div class="nav-item dropdown me-3">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">
+                                {% if user.profile and user.profile.avatar %}
+                                    <img src="{{ user.profile.avatar.url }}" alt="Photo de profil" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; margin-right: 8px; border: 2px solid rgba(255,255,255,0.3);">
+                                {% else %}
+                                    <div style="width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; margin-right: 8px; font-size: 14px; font-weight: bold;">
+                                        {{ user.first_name.0|default:user.username.0|upper }}
+                                    </div>
+                                {% endif %}
+                                {{ user.get_full_name|default:user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown" style="background: rgba(255, 255, 255, 0.98); border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); border: none; padding: 10px 0;">
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'profile' %}" style="padding: 12px 20px; transition: all 0.3s ease;">
+                                        👤 Mon Profil
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form method="post" action="{% url 'logout' %}" style="display: inline; margin: 0; width: 100%;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item" style="border: none; background: none; color: #dc3545; padding: 12px 20px; width: 100%; text-align: left; transition: all 0.3s ease;">
+                                            🚪 Déconnexion
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <!-- Menu déroulant pour toutes les actions -->
+                        <div class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">
+                                📑 Menu
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown" style="background: rgba(255, 255, 255, 0.98); border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); border: none; padding: 10px 0;">
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'transaction_list' %}" style="padding: 12px 20px; transition: all 0.3s ease;">
+                                        📋 Transactions
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'monthly_view' %}" style="padding: 12px 20px; transition: all 0.3s ease;">
+                                        📅 Consultation Mensuelle
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'dashboard' %}" style="padding: 12px 20px; transition: all 0.3s ease;">
+                                        📊 Tableau de Bord
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'todo_list' %}" style="padding: 12px 20px; transition: all 0.3s ease;">
+                                        ✅ To-Do List
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'budget_goals' %}" style="padding: 12px 20px; transition: all 0.3s ease;">
+                                        🎯 Objectifs
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'trends_analysis' %}" style="padding: 12px 20px; transition: all 0.3s ease;">
+                                        📈 Analyse de Tendances
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'advanced_statistics' %}" style="padding: 12px 20px; transition: all 0.3s ease;">
+                                        📊 Statistiques Avancées
+                                    </a>
+                                </li>
+
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a class="nav-link" href="{% url 'login' %}">🔐 Connexion</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <!-- Bootstrap JS avec intégrité -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous"></script>
+    
+    <!-- Script pour le mode sombre -->
+    <script>
+        (function() {
+            'use strict';
+            
+            // Récupérer le thème sauvegardé ou utiliser le thème par défaut
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const html = document.documentElement;
+            
+            // Appliquer le thème
+            function setTheme(theme) {
+                html.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+                const icon = document.getElementById('themeIcon');
+                if (icon) {
+                    icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+                }
+            }
+            
+            // Initialiser le thème
+            setTheme(savedTheme);
+            
+            // Toggle du thème
+            const themeToggle = document.getElementById('themeToggle');
+            if (themeToggle) {
+                themeToggle.addEventListener('click', function() {
+                    const currentTheme = html.getAttribute('data-theme');
+                    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                    setTheme(newTheme);
+                });
+            }
+        })();
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

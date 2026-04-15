@@ -1,0 +1,16 @@
+{
+  "name": "Gestionnaire de Dépenses",
+  "short_name": "GestDépenses",
+  "description": "Application de gestion des dépenses personnelles",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#667eea",
+  "theme_color": "#667eea",
+  "icons": [
+    {
+      "src": "/static/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,488 @@
+{% extends 'transactions/base.html' %}
+
+{% block content %}
+<style>
+    /* Animations personnalisées pour monthly_view */
+    @keyframes slideInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    @keyframes fadeInScale {
+        from {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+    
+    @keyframes pulse {
+        0%, 100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.05);
+        }
+    }
+    
+    .monthly-header {
+        animation: slideInDown 0.6s ease-out;
+        margin-bottom: 2rem;
+    }
+    
+    .monthly-header h2 {
+        font-size: 2.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+    }
+    
+    .selector-card {
+        animation: fadeInScale 0.6s ease-out 0.2s both;
+        border: 1px solid #000000 !important;
+    }
+    
+    .summary-cards {
+        animation: fadeInScale 0.6s ease-out 0.4s both;
+    }
+    
+    .summary-card {
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        position: relative;
+        overflow: hidden;
+        border: 1px solid #000000 !important;
+    }
+    
+    .summary-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+        opacity: 0;
+        transition: opacity 0.5s ease;
+    }
+    
+    .summary-card:hover::before {
+        opacity: 1;
+        animation: pulse 2s ease-in-out infinite;
+    }
+    
+    .summary-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 15px 50px rgba(0, 0, 0, 0.25);
+    }
+    
+    .summary-card .card-body {
+        position: relative;
+        z-index: 1;
+    }
+    
+    .summary-card h3 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 1rem 0;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+    
+    .summary-card h5 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        opacity: 0.95;
+    }
+    
+    .summary-card small {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        font-weight: 500;
+    }
+    
+    .navigation-buttons {
+        animation: fadeInScale 0.6s ease-out 0.6s both;
+    }
+    
+    .transaction-section {
+        animation: fadeInScale 0.6s ease-out 0.8s both;
+        border: 1px solid #000000 !important;
+    }
+    
+    .table-container {
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        border: 1px solid #000000;
+    }
+    
+    .table {
+        border: 1px solid #000000;
+    }
+    
+    .table thead th {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(118, 75, 162, 0.15) 100%);
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        padding: 1.25rem 1rem;
+        border: 1px solid #000000;
+    }
+    
+    .table tbody tr {
+        transition: all 0.3s ease;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    
+    .table tbody td {
+        border: 1px solid #000000;
+    }
+    
+    .table tfoot th {
+        border: 1px solid #000000;
+    }
+    
+    .table tbody tr:hover {
+        background: linear-gradient(90deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
+        transform: translateX(5px);
+        box-shadow: -5px 0 15px rgba(102, 126, 234, 0.2);
+    }
+    
+    .table tbody td {
+        padding: 1.25rem 1rem;
+        vertical-align: middle;
+    }
+    
+    .empty-state {
+        padding: 3rem 2rem;
+        text-align: center;
+        color: #6b7280;
+    }
+    
+    .empty-state::before {
+        content: '📭';
+        font-size: 4rem;
+        display: block;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+    
+    .month-title {
+        font-size: 2rem;
+        font-weight: 700;
+        text-align: center;
+        margin: 2rem 0;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .card-header {
+        padding: 1.25rem 1.5rem;
+        font-weight: 700;
+        font-size: 1.2rem;
+    }
+    
+    .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25);
+    }
+    
+    @media (max-width: 768px) {
+        .monthly-header h2 {
+            font-size: 1.8rem;
+        }
+        
+        .summary-card h3 {
+            font-size: 2rem;
+        }
+        
+        .table {
+            font-size: 0.9rem;
+        }
+        
+    }
+</style>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="monthly-header">
+            <h2>📅 Consultation Mensuelle</h2>
+            <p class="text-muted">Analysez vos finances mois par mois</p>
+        </div>
+    </div>
+</div>
+
+<!-- Sélecteur de mois et année -->
+<div class="card mt-4 selector-card">
+    <div class="card-header bg-primary text-white d-flex align-items-center">
+        <span style="font-size: 1.5rem; margin-right: 0.5rem;">🔍</span>
+        <h5 class="mb-0">Sélectionner un mois</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" action="{% url 'monthly_view' %}" id="monthSelectorForm" class="row g-3">
+            <div class="col-md-5">
+                <label for="month" class="form-label">
+                    <strong>Mois</strong>
+                </label>
+                <select class="form-select form-select-lg" id="month" name="month" required onchange="document.getElementById('monthSelectorForm').submit();">
+                    {% for month_num, month_name in month_names_fr.items %}
+                        <option value="{{ month_num }}" {% if month_num == selected_month %}selected{% endif %}>
+                            {{ month_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label for="year" class="form-label">
+                    <strong>Année</strong>
+                </label>
+                <select class="form-select form-select-lg" id="year" name="year" required onchange="document.getElementById('monthSelectorForm').submit();">
+                    {% for year in years_list %}
+                        <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>
+                            {{ year }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary w-100 btn-lg" id="consultButton">
+                    <span style="margin-right: 0.5rem;">🔍</span>Consulter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Résumé financier du mois -->
+<div class="row mt-4 summary-cards">
+    <div class="col-md-12 mb-4">
+        <h3 class="month-title">{{ month_name }} {{ selected_year }}</h3>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card text-white bg-success summary-card">
+            <div class="card-body text-center">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem; opacity: 0.9;">💰</div>
+                <h5>Revenus du Mois</h5>
+                <h3>{{ total_income }} DT</h3>
+                <small>{{ incomes.count }} transaction{{ incomes.count|pluralize }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card text-white bg-danger summary-card">
+            <div class="card-body text-center">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem; opacity: 0.9;">💸</div>
+                <h5>Dépenses du Mois</h5>
+                <h3>{{ total_expense }} DT</h3>
+                <small>{{ expenses.count }} transaction{{ expenses.count|pluralize }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card {% if balance >= 0 %}bg-info{% else %}bg-warning{% endif %} text-white summary-card">
+            <div class="card-body text-center">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem; opacity: 0.9;">⚖️</div>
+                <h5>Solde du Mois</h5>
+                <h3>{{ balance }} DT</h3>
+                <small>Total: {{ transactions.count }} transaction{{ transactions.count|pluralize }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation rapide entre les mois -->
+<div class="row mt-4 navigation-buttons">
+    <div class="col-md-12 text-center">
+        <div class="btn-group btn-group-lg" role="group" style="box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); border-radius: 12px; overflow: hidden;">
+            {% if selected_month > 1 %}
+                {% with prev_month=selected_month|add:-1 %}
+                    <a href="?month={{ prev_month }}&year={{ selected_year }}" class="btn btn-outline-primary">
+                        <span style="margin-right: 0.5rem;">←</span>Mois précédent
+                    </a>
+                {% endwith %}
+            {% else %}
+                {% with prev_year=selected_year|add:-1 %}
+                    <a href="?month=12&year={{ prev_year }}" class="btn btn-outline-primary">
+                        <span style="margin-right: 0.5rem;">←</span>Mois précédent
+                    </a>
+                {% endwith %}
+            {% endif %}
+            
+            <a href="{% url 'monthly_view' %}?month={{ current_date.month }}&year={{ current_date.year }}" class="btn btn-outline-info">
+                <span style="margin-right: 0.5rem;">📅</span>Mois actuel
+            </a>
+            
+            {% if selected_month < 12 %}
+                {% with next_month=selected_month|add:1 %}
+                    <a href="?month={{ next_month }}&year={{ selected_year }}" class="btn btn-outline-primary">
+                        Mois suivant<span style="margin-left: 0.5rem;">→</span>
+                    </a>
+                {% endwith %}
+            {% else %}
+                {% with next_year=selected_year|add:1 %}
+                    <a href="?month=1&year={{ next_year }}" class="btn btn-outline-primary">
+                        Mois suivant<span style="margin-left: 0.5rem;">→</span>
+                    </a>
+                {% endwith %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Revenus du mois -->
+<div class="card mt-4 transaction-section">
+    <div class="card-header bg-success text-white d-flex align-items-center">
+        <span style="font-size: 1.5rem; margin-right: 0.5rem;">💰</span>
+        <h5 class="mb-0">Revenus - {{ month_name }} {{ selected_year }}</h5>
+    </div>
+    <div class="card-body">
+        {% if incomes %}
+        <div class="table-responsive table-container">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Catégorie</th>
+                        <th class="text-end">Montant</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for income in incomes %}
+                    <tr>
+                        <td><strong>{{ income.date|date:"d/m/Y" }}</strong></td>
+                        <td>{{ income.description }}</td>
+                        <td>
+                            <span class="badge bg-success bg-opacity-25 text-success">
+                                {{ income.get_category_display }}
+                            </span>
+                        </td>
+                        <td class="text-success fw-bold text-end" style="font-size: 1.1rem;">
+                            +{{ income.amount }} DT
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-success" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.15) 100%);">
+                        <th colspan="3" class="text-end" style="font-size: 1.1rem;">Total des revenus :</th>
+                        <th class="text-success text-end" style="font-size: 1.3rem;">{{ total_income }} DT</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p style="font-size: 1.1rem; margin: 0;">Aucun revenu enregistré pour ce mois.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Dépenses du mois -->
+<div class="card mt-4 transaction-section">
+    <div class="card-header bg-danger text-white d-flex align-items-center">
+        <span style="font-size: 1.5rem; margin-right: 0.5rem;">💸</span>
+        <h5 class="mb-0">Dépenses - {{ month_name }} {{ selected_year }}</h5>
+    </div>
+    <div class="card-body">
+        {% if expenses %}
+        <div class="table-responsive table-container">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Catégorie</th>
+                        <th class="text-end">Montant</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                    <tr>
+                        <td><strong>{{ expense.date|date:"d/m/Y" }}</strong></td>
+                        <td>{{ expense.description }}</td>
+                        <td>
+                            <span class="badge bg-danger bg-opacity-25 text-danger">
+                                {{ expense.get_category_display }}
+                            </span>
+                        </td>
+                        <td class="text-danger fw-bold text-end" style="font-size: 1.1rem;">
+                            -{{ expense.amount }} DT
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-danger" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.15) 100%);">
+                        <th colspan="3" class="text-end" style="font-size: 1.1rem;">Total des dépenses :</th>
+                        <th class="text-danger text-end" style="font-size: 1.3rem;">{{ total_expense }} DT</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p style="font-size: 1.1rem; margin: 0;">Aucune dépense enregistrée pour ce mois.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- Script JavaScript pour la sélection automatique du mois -->
+<script>
+(function() {
+    'use strict';
+    
+    function attachMonthSelector() {
+        var monthSelect = document.getElementById('month');
+        var yearSelect = document.getElementById('year');
+        var monthForm = document.getElementById('monthSelectorForm');
+        
+        if (monthSelect && yearSelect && monthForm) {
+            // Soumettre le formulaire quand le mois change
+            monthSelect.addEventListener('change', function() {
+                monthForm.submit();
+            });
+            
+            // Soumettre le formulaire quand l'année change
+            yearSelect.addEventListener('change', function() {
+                monthForm.submit();
+            });
+            
+            return true;
+        }
+        return false;
+    }
+    
+    // Essayer immédiatement
+    if (!attachMonthSelector()) {
+        // Si ça ne fonctionne pas, attendre que le DOM soit chargé
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', attachMonthSelector);
+        } else {
+            // DOM déjà chargé, réessayer après un court délai
+            setTimeout(attachMonthSelector, 50);
+        }
+    }
+})();
+</script>
+{% endblock %}
+

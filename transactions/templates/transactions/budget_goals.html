@@ -1,0 +1,110 @@
+{% extends 'transactions/base.html' %}
+
+{% block content %}
+{% load static %}
+<div class="row">
+    <div class="col-md-8">
+        <h2>🎯 Objectifs Budgétaires</h2>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{% url 'add_budget_goal' %}" class="btn btn-success">➕ Nouvel Objectif</a>
+    </div>
+</div>
+
+<!-- Performance du mois actuel -->
+{% if current_goal and performance %}
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">📊 Performance du Mois Actuel ({{ current_date|date:"F Y" }})</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>💰 Objectif de Revenus</h6>
+                        <div class="progress" style="height: 30px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ performance.income_progress }}%">
+                                {{ performance.actual_income|floatformat:2 }} DT / {{ performance.income_goal|floatformat:2 }} DT
+                                ({{ performance.income_progress|floatformat:0 }}%)
+                            </div>
+                        </div>
+                        {% if performance.actual_income >= performance.income_goal %}
+                            <p class="text-success mt-2">✅ Objectif atteint !</p>
+                        {% else %}
+                            <p class="text-info mt-2">Il reste {{ performance.income_remaining|floatformat:2 }} DT à atteindre</p>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <h6>💸 Limite de Dépenses</h6>
+                        <div class="progress" style="height: 30px;">
+                            <div class="progress-bar {% if performance.expense_progress >= 100 %}bg-danger{% elif performance.expense_progress >= 80 %}bg-warning{% else %}bg-info{% endif %}" 
+                                 role="progressbar" 
+                                 style="width: {{ performance.expense_progress }}%">
+                                {{ performance.actual_expense|floatformat:2 }} DT / {{ performance.expense_limit|floatformat:2 }} DT
+                                ({{ performance.expense_progress|floatformat:0 }}%)
+                            </div>
+                        </div>
+                        {% if performance.actual_expense > performance.expense_limit %}
+                            <p class="text-danger mt-2">⚠️ Limite dépassée de {{ performance.expense_over|floatformat:2 }} DT</p>
+                        {% elif performance.expense_progress >= 80 %}
+                            <p class="text-warning mt-2">⚠️ Attention, vous approchez de la limite</p>
+                        {% else %}
+                            <p class="text-success mt-2">✅ Dans la limite</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Liste des objectifs -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5>📋 Mes Objectifs Budgétaires</h5>
+    </div>
+    <div class="card-body">
+        {% if goals %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Mois/Année</th>
+                        <th>Objectif Revenus</th>
+                        <th>Limite Dépenses</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for goal in goals %}
+                    <tr>
+                        <td>
+                            {% for month_num, month_name in month_names_fr.items %}
+                                {% if month_num == goal.month %}{{ month_name }} {{ goal.year }}{% endif %}
+                            {% endfor %}
+                        </td>
+                        <td><strong>{{ goal.income_goal }} DT</strong></td>
+                        <td><strong>{{ goal.expense_limit }} DT</strong></td>
+                        <td>
+                            <a href="{% url 'delete_budget_goal' goal.pk %}" class="btn btn-sm btn-danger" onclick="return confirm('Êtes-vous sûr de vouloir supprimer cet objectif?');">
+                                🗑️ Supprimer
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-center text-muted">
+            Aucun objectif budgétaire défini.
+            <a href="{% url 'add_budget_goal' %}">Créez votre premier objectif !</a>
+        </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

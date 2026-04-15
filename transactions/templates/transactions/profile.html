@@ -1,0 +1,418 @@
+<!-- 
+transactions/templates/transactions/profile.html
+
+TEMPLATE DE GESTION DU PROFIL UTILISATEUR
+
+Ce template permet à l'utilisateur de :
+
+1. VISUALISER SES STATISTIQUES
+   - Nombre total de transactions
+   - Revenus et dépenses totaux
+   - Statistiques des tâches
+
+2. GÉRER SES INFORMATIONS PERSONNELLES
+   - Nom d'utilisateur, email, prénom, nom
+   - Téléphone, date de naissance, biographie
+   - Modification via formulaires séparés
+
+3. GÉRER SA PHOTO DE PROFIL
+   - Upload de nouvelle photo
+   - Suppression de la photo actuelle
+   - Validation côté client et serveur
+
+4. CHANGER SON MOT DE PASSE
+   - Formulaire sécurisé avec confirmation
+   - Validation de l'ancien mot de passe
+
+STRUCTURE :
+- En-tête avec statistiques visuelles
+- Onglets pour organiser les différentes sections
+- Formulaires séparés pour éviter les conflits
+- Animations CSS pour l'expérience utilisateur
+
+SÉCURITÉ :
+- Tokens CSRF sur tous les formulaires
+- Validation des fichiers uploadés
+- Confirmation pour les actions destructives
+-->
+
+{% extends 'transactions/base.html' %}
+
+{% block content %}
+
+<!-- ==================== STYLES CSS PERSONNALISÉS ==================== -->
+<style>
+    /* Animation d'entrée pour l'en-tête du profil */
+    .profile-header {
+        text-align: center;
+        margin-bottom: 2rem;
+        animation: slideInDown 0.6s ease-out;
+    }
+    
+    /* Définition de l'animation slideInDown */
+    @keyframes slideInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Titre principal avec dégradé de couleur */
+    .profile-header h2 {
+        font-size: 2.5rem;
+        /* Dégradé de couleur pour le texte */
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    /* Animation pour les sections du profil */
+    .profile-section {
+        animation: fadeInScale 0.6s ease-out 0.2s both;
+    }
+    
+    /* Définition de l'animation fadeInScale */
+    @keyframes fadeInScale {
+        from {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+    
+    /* Effet de survol pour les cartes de statistiques */
+    .stats-card {
+        transition: all 0.3s ease;
+    }
+    
+    .stats-card:hover {
+        transform: translateY(-5px);  /* Légère élévation au survol */
+    }
+    
+    /* Style pour l'avatar utilisateur par défaut */
+    .user-avatar {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        color: white;
+        margin: 0 auto 1rem;
+        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+    }
+    
+    /* Espacement pour le contenu des onglets */
+    .tab-content {
+        padding: 1.5rem 0;
+    }
+    
+    /* Style des onglets de navigation */
+    .nav-tabs .nav-link {
+        border-radius: 10px 10px 0 0;
+        margin-right: 0.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    /* Style de l'onglet actif */
+    .nav-tabs .nav-link.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-color: transparent;
+    }
+</style>
+
+<!-- ==================== EN-TÊTE DU PROFIL ==================== -->
+<div class="profile-header">
+    <h2>👤 Mon Profil</h2>
+    <p class="text-muted">Gérez vos informations personnelles et votre compte</p>
+</div>
+
+<!-- ==================== STATISTIQUES UTILISATEUR ==================== -->
+<!-- Affichage des statistiques principales sous forme de cartes colorées -->
+<div class="row mb-4 profile-section">
+    <!-- Carte : Total des transactions -->
+    <div class="col-md-4 mb-3">
+        <div class="card text-white bg-success stats-card">
+            <div class="card-body text-center">
+                <!-- Icône représentative -->
+                <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📊</div>
+                <h5>Total Transactions</h5>
+                <!-- Valeur dynamique depuis le contexte Django -->
+                <h3>{{ total_transactions }}</h3>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Carte : Revenus totaux -->
+    <div class="col-md-4 mb-3">
+        <div class="card text-white bg-info stats-card">
+            <div class="card-body text-center">
+                <!-- Icône représentative -->
+                <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">💰</div>
+                <h5>Revenus Totaux</h5>
+                <!-- Valeur avec devise tunisienne -->
+                <h3>{{ total_income }} DT</h3>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Carte : Dépenses totales -->
+    <div class="col-md-4 mb-3">
+        <div class="card text-white bg-danger stats-card">
+            <div class="card-body text-center">
+                <!-- Icône représentative -->
+                <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">💸</div>
+                <h5>Dépenses Totales</h5>
+                <!-- Valeur avec devise tunisienne -->
+                <h3>{{ total_expense }} DT</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Informations utilisateur -->
+<div class="card profile-section">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">📋 Informations du compte</h5>
+    </div>
+    <div class="card-body">
+        <div class="text-center mb-4">
+            {% if user.profile.avatar %}
+                <img src="{{ user.profile.avatar.url }}" alt="Photo de profil" class="user-avatar-img" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover; box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);">
+                <p class="small text-muted">Photo : {{ user.profile.avatar.url }}</p>
+            {% else %}
+                <div class="user-avatar">
+                    {{ user.first_name.0|default:user.username.0|upper }}{{ user.last_name.0|default:""|upper }}
+                </div>
+                <p class="small text-muted">Aucune photo de profil</p>
+            {% endif %}
+            <h4 class="mt-2">{{ user.get_full_name|default:user.username }}</h4>
+            <p class="text-muted">{{ user.email }}</p>
+        </div>
+        
+        <ul class="nav nav-tabs mb-3" id="profileTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="info-tab" data-bs-toggle="tab" data-bs-target="#info" type="button" role="tab">
+                    📝 Informations personnelles
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="photo-tab" data-bs-toggle="tab" data-bs-target="#photo" type="button" role="tab">
+                    📸 Photo de profil
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="password-tab" data-bs-toggle="tab" data-bs-target="#password" type="button" role="tab">
+                    🔒 Changer le mot de passe
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content" id="profileTabsContent">
+            <!-- Onglet Informations -->
+            <div class="tab-pane fade show active" id="info" role="tabpanel">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="update_profile" value="1">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.username.id_for_label }}" class="form-label">
+                                <strong>Nom d'utilisateur</strong>
+                            </label>
+                            {{ profile_form.username }}
+                            {% if profile_form.username.errors %}
+                                <div class="text-danger small">{{ profile_form.username.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.email.id_for_label }}" class="form-label">
+                                <strong>Adresse email</strong>
+                            </label>
+                            {{ profile_form.email }}
+                            {% if profile_form.email.errors %}
+                                <div class="text-danger small">{{ profile_form.email.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.first_name.id_for_label }}" class="form-label">
+                                <strong>Prénom</strong>
+                            </label>
+                            {{ profile_form.first_name }}
+                            {% if profile_form.first_name.errors %}
+                                <div class="text-danger small">{{ profile_form.first_name.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.last_name.id_for_label }}" class="form-label">
+                                <strong>Nom</strong>
+                            </label>
+                            {{ profile_form.last_name }}
+                            {% if profile_form.last_name.errors %}
+                                <div class="text-danger small">{{ profile_form.last_name.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Informations étendues -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ extended_form.phone.id_for_label }}" class="form-label">
+                                <strong>Téléphone</strong>
+                            </label>
+                            {{ extended_form.phone }}
+                            {% if extended_form.phone.errors %}
+                                <div class="text-danger small">{{ extended_form.phone.errors }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ extended_form.birth_date.id_for_label }}" class="form-label">
+                                <strong>Date de naissance</strong>
+                            </label>
+                            {{ extended_form.birth_date }}
+                            {% if extended_form.birth_date.errors %}
+                                <div class="text-danger small">{{ extended_form.birth_date.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ extended_form.bio.id_for_label }}" class="form-label">
+                            <strong>Biographie</strong>
+                        </label>
+                        {{ extended_form.bio }}
+                        {% if extended_form.bio.errors %}
+                            <div class="text-danger small">{{ extended_form.bio.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <span style="margin-right: 0.5rem;">💾</span>Enregistrer les modifications
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Onglet Photo de profil -->
+            <div class="tab-pane fade" id="photo" role="tabpanel">
+                <div class="text-center mb-4">
+                    {% if user.profile.avatar %}
+                        <img src="{{ user.profile.avatar.url }}" alt="Photo de profil actuelle" class="mb-3" style="width: 200px; height: 200px; border-radius: 50%; object-fit: cover; box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);">
+                        <p class="text-muted">Photo de profil actuelle</p>
+                    {% else %}
+                        <div class="mb-3" style="width: 200px; height: 200px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; font-size: 4rem; color: white; margin: 0 auto; box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);">
+                            {{ user.first_name.0|default:user.username.0|upper }}{{ user.last_name.0|default:""|upper }}
+                        </div>
+                        <p class="text-muted">Aucune photo de profil</p>
+                    {% endif %}
+                </div>
+                
+                <!-- Formulaire pour mettre à jour la photo -->
+                <form method="post" enctype="multipart/form-data" class="mb-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="update_photo" value="1">
+                    
+                    <div class="mb-3">
+                        <label for="{{ extended_form.avatar.id_for_label }}" class="form-label">
+                            <strong>📸 Nouvelle photo de profil</strong>
+                        </label>
+                        {{ extended_form.avatar }}
+                        {% if extended_form.avatar.help_text %}
+                            <div class="form-text">{{ extended_form.avatar.help_text }}</div>
+                        {% endif %}
+                        {% if extended_form.avatar.errors %}
+                            <div class="text-danger small">{{ extended_form.avatar.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <span style="margin-right: 0.5rem;">📸</span>Mettre à jour la photo
+                        </button>
+                    </div>
+                </form>
+                
+                <!-- Formulaire pour supprimer la photo -->
+                {% if user.profile.avatar %}
+                    <form method="post" class="text-center">
+                        {% csrf_token %}
+                        <button type="submit" name="delete_avatar" value="1" class="btn btn-outline-danger btn-lg" onclick="return confirm('Êtes-vous sûr de vouloir supprimer votre photo de profil ?')">
+                            <span style="margin-right: 0.5rem;">🗑️</span>Supprimer la photo
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+            
+            <!-- Onglet Mot de passe -->
+            <div class="tab-pane fade" id="password" role="tabpanel">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="change_password" value="1">
+                    
+                    <div class="mb-3">
+                        <label for="{{ password_form.old_password.id_for_label }}" class="form-label">
+                            <strong>Mot de passe actuel</strong>
+                        </label>
+                        {{ password_form.old_password }}
+                        {% if password_form.old_password.errors %}
+                            <div class="text-danger small">{{ password_form.old_password.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ password_form.new_password1.id_for_label }}" class="form-label">
+                            <strong>Nouveau mot de passe</strong>
+                        </label>
+                        {{ password_form.new_password1 }}
+                        {% if password_form.new_password1.help_text %}
+                            <div class="help-text text-muted">{{ password_form.new_password1.help_text }}</div>
+                        {% endif %}
+                        {% if password_form.new_password1.errors %}
+                            <div class="text-danger small">{{ password_form.new_password1.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ password_form.new_password2.id_for_label }}" class="form-label">
+                            <strong>Confirmation du nouveau mot de passe</strong>
+                        </label>
+                        {{ password_form.new_password2 }}
+                        {% if password_form.new_password2.errors %}
+                            <div class="text-danger small">{{ password_form.new_password2.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    {% if password_form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in password_form.non_field_errors %}
+                                <p class="mb-0">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <button type="submit" class="btn btn-danger btn-lg">
+                            <span style="margin-right: 0.5rem;">🔒</span>Changer le mot de passe
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
